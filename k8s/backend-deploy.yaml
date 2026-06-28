@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-deployment
+  labels:
+    app: microsservico
+spec:
+  replicas: 3 # Requisito de tolerância a falhas (para aguentar o PodChaos)
+  selector:
+    matchLabels:
+      app: microsservico
+  template:
+    metadata:
+      labels:
+        app: microsservico
+    spec:
+      containers:
+      - name: microsservico
+        image: microsservico-sd # Nome idêntico à imagem que você buildou
+        imagePullPolicy: Never   # Obriga o Minikube a usar a imagem local da sua máquina
+        ports:
+        - containerPort: 5000
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "200m"      # Define um teto para conseguirmos estressar a CPU com o Chaos Mesh
+            memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+spec:
+  selector:
+    app: microsservico
+  ports:
+    - protocol: TCP
+      port: 5000
+      targetPort: 5000
