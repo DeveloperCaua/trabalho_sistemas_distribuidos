@@ -5,7 +5,7 @@ metadata:
   labels:
     app: microsservico
 spec:
-  replicas: 3 # Requisito de tolerância a falhas (para aguentar o PodChaos)
+  replicas: 3
   selector:
     matchLabels:
       app: microsservico
@@ -16,8 +16,8 @@ spec:
     spec:
       containers:
       - name: microsservico
-        image: microsservico-sd # Nome idêntico à imagem que você buildou
-        imagePullPolicy: Never   # Obriga o Minikube a usar a imagem local da sua máquina
+        image: microsservico-sd 
+        imagePullPolicy: Never 
         ports:
         - containerPort: 5000
         resources:
@@ -25,7 +25,7 @@ spec:
             cpu: "100m"
             memory: "128Mi"
           limits:
-            cpu: "200m"      # Define um teto para conseguirmos estressar a CPU com o Chaos Mesh
+            cpu: "200m"     
             memory: "256Mi"
 ---
 apiVersion: v1

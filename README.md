@@ -1,114 +1,104 @@
-# 🚀 Trabalho Prático: Sistemas Distribuídos & Engenharia do Caos
+# Trabalho Prático: Sistemas Distribuídos & Engenharia do Caos
 
-Este repositório contém a implementação de uma arquitetura de microsserviços resiliente, conteinerizada e orquestrada utilizando **Docker**, **Kubernetes (Minikube)** e **Chaos Mesh** para experimentos de injeção de falhas.
+Arquitetura de microsserviços resiliente com Docker, Kubernetes (Minikube) e Chaos Mesh para injeção de falhas.
 
----
+## Arquitetura
 
-## 🏗️ Arquitetura do Sistema
+- **Frontend/Gateway (Node.js):** Timeout de 200ms + 2 retries (Axios) + degradação elegante
+- **Backend (Python Flask):** 3 réplicas para alta disponibilidade
+- **PostgreSQL:** Camada de persistência
 
-A aplicação foi projetada seguindo os princípios de tolerância a falhas, alta disponibilidade e degradação elegante, sendo dividida em três componentes principais:
+## Pré-requisitos
 
-1. **Frontend / API Gateway (Node.js & Express):** Atua como ponto de entrada do usuário. Implementa mecanismos de proteção como **Timeout de 200ms** e política de **Retries (2 tentativas)** utilizando Axios para mitigar indisponibilidades temporárias do backend.
-2. **Microsserviço de Negócio (Python & Flask):** Responsável pelo processamento lógico. Roda com **3 réplicas simultâneas** controladas pelo Kubernetes para garantir alta disponibilidade durante ataques de destruição de Pods.
-3. **Banco de Dados (PostgreSQL):** Camada de persistência isolada utilizada pelo microsserviço para registro e leitura de transações.
+- Docker Desktop (Linux containers)
+- Minikube (v1.38+)
+- kubectl
+- Helm
 
----
+## Execução
 
-## 🛠️ Pré-requisitos para Execução
+### 1. Iniciar Cluster
 
-Antes de iniciar, certifique-se de possuir instalado no ambiente host (Windows 11):
-* **Docker Desktop** (com suporte a containers Linux ativado)
-* **Minikube** (v1.38+)
-* **Kubectl** (CLI de controle do Kubernetes)
-* **Helm** (Gerenciador de pacotes para a instalação do Chaos Mesh)
+**Rodando pela primeira vez:**
+Se encontrar erro `Error writing keys to file(s): Unable to write file`, execute como Administrador ou verifique permissões da pasta `.minikube` em seu perfil de usuário.
 
----
+**Se ocorrer erro `K8S_APISERVER_MISSING`:**
+```powershell
+minikube delete
+minikube start --driver=docker
+```
 
-## 🚀 Guia de Execução Passo a Passo
-
-Execute os comandos abaixo utilizando o **PowerShell** em modo Administrador, a partir do diretório raiz do projeto.
-
-### Passo 1: Inicializar o Cluster Kubernetes Local
-Inicie o Minikube utilizando o Docker como driver padrão de infraestrutura:
+**Início normal:**
 ```powershell
 minikube start --driver=docker
 ```
 
-### Passo 2: Inicializar o Cluster Kubernetes Local
-# 1. Build e carga do Microsserviço (Backend)
+### 2. Instalar Chaos Mesh
 ```powershell
-cd src/backend
+helm repo add chaos-mesh https://charts.chaos-mesh.org
+helm repo update
+kubectl create ns chaos-mesh
+helm install chaos-mesh chaos-mesh/chaos-mesh -n chaos-mesh --set chaosDaemon.runtime=containerd --set chaosDaemon.socketPath=/run/containerd/containerd.sock
+```
+
+### 3. Build e Carregar Imagens
+```powershell
+cd src/microsservico
 docker build -t microsservico-sd .
 minikube image load microsservico-sd
+cd ../frontend
+docker build -t frontend-sd .
+minikube image load frontend-sd
 cd ../..
 ```
 
-# 2. Build e carga do Frontend (Gateway com Timeout/Retry)
-```powershell
-cd src/frontend
-docker build -t frontend-sd:v3 .
-minikube image load frontend-sd:v3
-cd ../..
-```
-
-# Passo 3: Implantar os Manifestos no Kubernetes
-O Kubernetes lerá os manifestos declarativos da pasta k8s/ para provisionar os Deployments, Services e variáveis de ambiente de forma integrada:
+### 4. Implantar no Kubernetes
 ```powershell
 kubectl apply -f k8s/
+kubectl get pods  # Aguarde todos ficarem Running (1/1)
 ```
 
-# Passo 4: Verificar a Saúde da Aplicação
-Aguarde alguns segundos até que todos os componentes estabilizem no estado Running com a marcação 1/1 na coluna READY.
-```powershell
-kubectl apply -f k8s/
-```
-Esperado: 3 Pods de backend, 1 Pod do postgres e 1 Pod de frontend ativos.
-
-# Passo 5: Acessar a Aplicação pelo Navegador
-Como o cluster roda em ambiente isolado, utilize o utilitário do Minikube para expor o serviço do Frontend e abrir automaticamente o Dashboard no navegador padrão do Windows:
+### 5. Acessar Aplicação
 ```powershell
 minikube service frontend-service
 ```
-💡 Dica de Avaliação: Atualize a página do navegador (F5) repetidas vezes para observar o balanceamento de carga nativo do Kubernetes alternando o processamento dinamicamente entre os nomes das 3 réplicas de Pods do backend.
 
-## ⚡ Estrutura de Resiliência Implementada (Código)
-# Mecanismo de Timeout e Retry (Frontend)
-Caso o microsserviço de negócio sofra degradação ou lentidão severa (ex: ataques de rede ou estresse de CPU), o frontend cancela a requisição após 200ms e realiza uma nova tentativa imediata antes de reportar falha ao cliente.
+## Observabilidade
 
-Se a falha persistir após os retries, entra em ação a Degradação Elegante, exibindo uma interface amigável alertando sobre a instabilidade, sem derrubar a aplicação principal.
-
-# Definição de Recursos e Réplicas (Manifestos)
-O arquivo backend-deploy.yaml define limites estritos de processamento para permitir que ferramentas de caos consigam simular gargalos reais de hardware:
-```yaml
-resources:
-  requests:
-    cpu: "100m"
-    memory: "128Mi"
-  limits:
-    cpu: "200m"
-    memory: "256Mi"
+```powershell
+kubectl logs -l app=microsservico --tail=50 -f
+kubectl logs -l app=frontend --tail=50 -f
+kubectl get pods -w
 ```
 
-## ⚡ Experimentos de Engenharia do Caos (Chaos Mesh)
-Utilizamos o Chaos Mesh para validar a resiliência do sistema através da injeção de falhas controladas.
+## Experimentos Chaos Mesh
 
-# Experimento 1: Pod Kill (Resiliência e Auto-recuperação)
-Este teste valida se o Kubernetes consegue manter a disponibilidade do sistema mesmo com a interrupção abrupta de uma instância de microsserviço.
-
-Descrição: O Chaos Mesh deleta um pod aleatório do microsserviço. O Kubernetes deve identificar a falha, encerrar o pod e instanciar um novo substituto instantaneamente para manter as 3 réplicas exigidas.
-
-Comando para rodar:
+### 1. Pod Kill (Falha de Instância)
 ```powershell
 kubectl apply -f chaos/pod-kill.yaml
+kubectl get pods -w  # Observe recriação automática
+kubectl delete -f chaos/pod-kill.yaml  # Parar experimento
 ```
-Verificação: Utilize:
+
+### 2. CPU Stress (Sobrecarga de Recurso)
 ```powershell
-kubectl get pods
+kubectl apply -f chaos/cpu-stress.yaml
+# Acesse /estresse no backend para induzir carga
+kubectl delete -f chaos/cpu-stress.yaml
 ```
-e observe o tempo de vida (AGE) das novas réplicas sendo criadas.
 
-# Experimento 2: CPU Stress (Sobrecarga de Processamento)
-implementar...
+### 3. Network Latency (Falha de Rede)
+```powershell
+kubectl apply -f chaos/network-latency.yaml
+# Timeout de 200ms do frontend será ativado
+kubectl delete -f chaos/network-latency.yaml
+```
 
-# Experimento 3: Network Latency (Degradação de Rede)
-implementar...
+## Limpeza
+
+```powershell
+kubectl delete -f k8s/
+kubectl delete -f chaos/
+helm uninstall chaos-mesh -n chaos-mesh
+minikube delete
+```

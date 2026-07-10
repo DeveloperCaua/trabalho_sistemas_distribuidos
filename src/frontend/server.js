@@ -2,26 +2,22 @@ const express = require('express');
 const axios = require('axios');
 const app = express();
 
-// O K8s vai injetar a URL real do microsserviço aqui. Se não achar, usa localhost.
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:5000';
 
-// Configuração padrão de requisição com Timeout (200ms)
 const clienteHttp = axios.create({
     baseURL: BACKEND_URL,
-    timeout: 200 // Se o microsserviço demorar mais que isso, cancela (Mitiga o NetworkChaos)
+    timeout: 200
 });
 
 app.get('/', async (req, res) => {
     let tentativas = 0;
-    const maxTentativas = 2; // Tenta a primeira e, se falhar, faz 1 retry
+    const maxTentativas = 2;
 
     while (tentativas < maxTentativas) {
         try {
             tentativas++;
-            // Faz a chamada para a rota '/processar' do microsserviço em Python
             const resposta = await clienteHttp.get('/processar');
             
-            // Se der certo, responde o usuário imediatamente
             return res.status(200).send(`
                 <h1>Dashboard - Monitoramento de Resiliência</h1>
                 <p><strong>Status do Gateway:</strong> Online</p>
@@ -32,7 +28,6 @@ app.get('/', async (req, res) => {
         } catch (erro) {
             console.log(`[Tentativa ${tentativas} falhou] Erro de comunicação com o backend: ${erro.message}`);
             
-            // Se esgotarem as tentativas, exibe uma resposta elegante de erro (Degradação Elegante)
             if (tentativas >= maxTentativas) {
                 return res.status(200).send(`
                     <h1>Dashboard - Monitoramento de Resiliência</h1>
