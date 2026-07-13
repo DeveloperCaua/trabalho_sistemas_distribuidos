@@ -33,6 +33,12 @@ minikube start --driver=docker
 minikube start --driver=docker
 ```
 
+### 1.5 Habilitar Metrics Server
+```powershell
+minikube addons enable metrics-server
+kubectl get pods -n kube-system  # Aguarde metrics-server ficar Running
+```
+
 ### 2. Instalar Chaos Mesh
 ```powershell
 helm repo add chaos-mesh https://charts.chaos-mesh.org
@@ -69,6 +75,43 @@ minikube service frontend-service
 kubectl logs -l app=microsservico --tail=50 -f
 kubectl logs -l app=frontend --tail=50 -f
 kubectl get pods -w
+```
+
+## Monitoramento de Experimentos de Caos
+
+### Monitorar uso de CPU em tempo real
+```powershell
+kubectl top pods
+# Para atualização automática:
+while ($true) { kubectl top pods; Start-Sleep 2; Clear-Host }
+```
+
+### Verificar status dos experimentos
+```powershell
+# Pod Kill
+kubectl get podchaos
+kubectl describe podchaos backend-pod-kill
+
+# CPU Stress
+kubectl get stresschaos
+kubectl describe stresschaos backend-cpu-stress
+
+# Network Latency
+kubectl get networkchaos
+kubectl describe networkchaos backend-network-latency
+```
+
+### Coletar logs de timeout e retries (Frontend)
+```powershell
+kubectl logs -l app=frontend --tail=20
+# Procure por mensagens como:
+# "[Tentativa 1 falhou] Erro de comunicação com o backend: timeout of 200ms exceeded"
+```
+
+### Observar recriação de pods (Pod Kill)
+```powershell
+kubectl get pods -w
+# Observe pods mudando de Running -> Terminating -> Running
 ```
 
 ## Experimentos Chaos Mesh
