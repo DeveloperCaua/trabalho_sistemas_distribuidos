@@ -4,7 +4,7 @@ metadata:
   name: backend-cpu-stress
   namespace: default
 spec:
-  mode: one
+  mode: all
   selector:
     namespaces:
       - default
@@ -12,8 +12,8 @@ spec:
       'app': 'microsservico'
   stressors:
     cpu:
-      workers: 2
-      load: 95
+      workers: 4
+      load: 100
   containerNames:
     - microsservico
   duration: '5m'

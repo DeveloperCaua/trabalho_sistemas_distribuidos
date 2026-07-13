@@ -83,14 +83,12 @@ kubectl delete -f chaos/pod-kill.yaml  # Parar experimento
 ### 2. CPU Stress (Sobrecarga de Recurso)
 ```powershell
 kubectl apply -f chaos/cpu-stress.yaml
-# Acesse /estresse no backend para induzir carga
 kubectl delete -f chaos/cpu-stress.yaml
 ```
 
 ### 3. Network Latency (Falha de Rede)
 ```powershell
 kubectl apply -f chaos/network-latency.yaml
-# Timeout de 200ms do frontend será ativado
 kubectl delete -f chaos/network-latency.yaml
 ```
 
