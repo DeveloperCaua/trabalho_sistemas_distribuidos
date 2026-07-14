@@ -69,6 +69,27 @@ kubectl get pods  # Aguarde todos ficarem Running (1/1)
 minikube service frontend-service
 ```
 
+## Experimentos Chaos Mesh
+
+### 1. Pod Kill (Falha de Instância)
+```powershell
+kubectl apply -f chaos/pod-kill.yaml
+kubectl get pods -w  # Observe recriação automática
+kubectl delete -f chaos/pod-kill.yaml  # Parar experimento
+```
+
+### 2. CPU Stress (Sobrecarga de Recurso)
+```powershell
+kubectl apply -f chaos/cpu-stress.yaml
+kubectl delete -f chaos/cpu-stress.yaml
+```
+
+### 3. Network Latency (Falha de Rede)
+```powershell
+kubectl apply -f chaos/network-latency.yaml
+kubectl delete -f chaos/network-latency.yaml
+```
+
 ## Observabilidade
 
 ```powershell
@@ -112,27 +133,6 @@ kubectl logs -l app=frontend --tail=20
 ```powershell
 kubectl get pods -w
 # Observe pods mudando de Running -> Terminating -> Running
-```
-
-## Experimentos Chaos Mesh
-
-### 1. Pod Kill (Falha de Instância)
-```powershell
-kubectl apply -f chaos/pod-kill.yaml
-kubectl get pods -w  # Observe recriação automática
-kubectl delete -f chaos/pod-kill.yaml  # Parar experimento
-```
-
-### 2. CPU Stress (Sobrecarga de Recurso)
-```powershell
-kubectl apply -f chaos/cpu-stress.yaml
-kubectl delete -f chaos/cpu-stress.yaml
-```
-
-### 3. Network Latency (Falha de Rede)
-```powershell
-kubectl apply -f chaos/network-latency.yaml
-kubectl delete -f chaos/network-latency.yaml
 ```
 
 ## Limpeza
